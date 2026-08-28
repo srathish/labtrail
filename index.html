@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LabTrail — your blood tests, tracked locally</title>
+<meta name="description" content="A free, open-source, local-first blood test and biomarker tracker. Your data never leaves this browser.">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🩸</text></svg>">
+</head>
+<body>
+
+<div class="app-shell">
+
+  <header class="site-head">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 3 C16 3 7 13.5 7 20 a9 9 0 0 0 18 0 C25 13.5 16 3 16 3 Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+        <polyline points="10.5,20.5 14,20.5 15.5,16.5 17.5,23.5 19,20.5 21.5,20.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div>
+        <h1>LabTrail</h1>
+        <p class="tagline">Your blood tests, tracked. Locally.</p>
+      </div>
+    </div>
+    <div class="head-right">
+      <span class="privacy-badge" title="LabTrail makes no network requests. All data lives in this browser's local storage.">
+        <svg viewBox="0 0 16 16" aria-hidden="true" width="13" height="13"><path d="M8 1a3.5 3.5 0 0 0-3.5 3.5V6H4a1.5 1.5 0 0 0-1.5 1.5v5A1.5 1.5 0 0 0 4 14h8a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 12 6h-.5V4.5A3.5 3.5 0 0 0 8 1Zm2 5H6V4.5a2 2 0 1 1 4 0V6Z" fill="currentColor"/></svg>
+        Your data never leaves this browser
+      </span>
+      <button id="btn-print" class="btn btn-small" type="button" title="Printable summary to bring to an appointment">Print summary</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button id="tab-dashboard" class="tab" role="tab" aria-selected="true" type="button">Dashboard</button>
+    <button id="tab-add" class="tab" role="tab" aria-selected="false" type="button">Add results</button>
+    <button id="tab-trends" class="tab" role="tab" aria-selected="false" type="button">Trends</button>
+    <button id="tab-data" class="tab" role="tab" aria-selected="false" type="button">Data &amp; privacy</button>
+  </nav>
+
+  <main>
+    <!-- Dashboard (rendered by app.js) -->
+    <section id="view-dashboard" class="view" aria-label="Dashboard"></section>
+
+    <!-- Add results -->
+    <section id="view-add" class="view" hidden aria-label="Add results">
+      <h2 id="form-title">Enter a lab draw</h2>
+      <p class="subtle">Copy values from your lab report. Leave anything you weren't tested for blank —
+        units are fixed per biomarker so trends stay comparable. Hover a name for what it measures.</p>
+      <form id="draw-form">
+        <div class="draw-meta">
+          <label>Draw date
+            <input type="date" id="draw-date" required>
+          </label>
+          <label>Lab <span class="subtle">(optional)</span>
+            <input type="text" id="draw-lab" placeholder="e.g. Quest, LabCorp" maxlength="60">
+          </label>
+          <label class="grow">Notes <span class="subtle">(optional)</span>
+            <input type="text" id="draw-notes" placeholder="fasting, new medication, …" maxlength="200">
+          </label>
+        </div>
+        <div id="draw-fields"></div>
+        <div class="form-actions">
+          <button type="submit" id="save-draw" class="btn btn-primary">Save draw</button>
+          <button type="button" id="cancel-edit" class="btn" hidden>Cancel edit</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Trends -->
+    <section id="view-trends" class="view" hidden aria-label="Trends">
+      <div class="trend-head">
+        <h2 id="trend-title">Trends</h2>
+        <label class="select-wrap">Biomarker
+          <select id="marker-select"></select>
+        </label>
+      </div>
+      <p id="trend-desc" class="subtle"></p>
+      <div id="trend-chart" class="chart-box"></div>
+      <div class="chart-key" aria-hidden="true">
+        <span><i class="key-band"></i> typical reference range</span>
+        <span><i class="key-dot key-in"></i> in range</span>
+        <span><i class="key-dot key-out"></i> outside range (H/L)</span>
+      </div>
+      <p id="trend-range" class="range-note"></p>
+      <table id="trend-table" class="data-table"></table>
+    </section>
+
+    <!-- Data & privacy -->
+    <section id="view-data" class="view" hidden aria-label="Data and privacy">
+      <h2>Data &amp; privacy</h2>
+      <div class="card privacy-card">
+        <h3>Where your data lives</h3>
+        <p>Everything you enter is stored in <strong>this browser's local storage on this device</strong>.
+          LabTrail is a static page — it makes <strong>no network requests</strong>, has no accounts, no
+          analytics, and no server. Clearing this browser's site data erases it, so keep a JSON backup.</p>
+      </div>
+
+      <div class="card">
+        <h3>Backup &amp; restore</h3>
+        <div class="data-actions">
+          <button id="btn-export" class="btn btn-primary" type="button">Export JSON backup</button>
+          <label class="btn file-btn">Import JSON backup
+            <input type="file" id="file-import" accept=".json,application/json" hidden>
+          </label>
+        </div>
+        <p class="subtle">Import replaces what's currently stored — you'll be asked to confirm.</p>
+      </div>
+
+      <div class="card">
+        <h3>Profile</h3>
+        <label class="select-wrap">Sex (for sex-specific reference ranges)
+          <select id="profile-sex">
+            <option value="">Not set — show combined spans</option>
+            <option value="female">Female</option>
+            <option value="male">Male</option>
+          </select>
+        </label>
+        <p class="subtle">Only used to pick which typical range to display. Stored locally like everything else.</p>
+      </div>
+
+      <div class="card">
+        <h3>Recorded draws</h3>
+        <div id="draw-list"></div>
+      </div>
+
+      <div class="card danger-zone">
+        <h3>Demo &amp; reset</h3>
+        <div class="data-actions">
+          <button id="btn-demo" class="btn" type="button">Load demo data (fictional)</button>
+          <button id="btn-clear" class="btn btn-danger" type="button">Erase all data</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="disclaimer" role="note">
+    <p><strong>LabTrail is a record-keeping tool, not medical advice.</strong> Reference ranges shown are
+      typical adult ranges — individual labs calibrate their own intervals, and a value outside a typical
+      range is not a diagnosis. Always read results with the range printed on your own lab report, and talk
+      to your clinician about anything you're unsure of.</p>
+    <p class="subtle">Free &amp; open source (MIT) · no accounts · no servers · no tracking</p>
+  </footer>
+
+</div>
+
+<!-- Printable summary, filled in on demand; visible only in print -->
+<div id="print-report" aria-hidden="true"></div>
+
+<script src="js/data.js"></script>
+<script src="js/demo.js"></script>
+<script src="js/chart.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
